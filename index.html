@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem Ayırıcı</title>
+<style>
+  :root {
+    --zemin: #0e0f13; --kart: #171922; --kart2: #1e212c; --cizgi: #2a2e3c; --yazi: #eceef4; --soluk: #9197a8;
+    --vurgu: #ff7a45; --vurgu2: #ffb36b; --iyi: #54d6a0; --kotu: #ff6b7a;
+  }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--zemin); color: var(--yazi); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  .sayfa { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--vurgu), var(--vurgu2));
+          display: grid; place-items: center; flex: none; }
+  .logo i { display: block; width: 4px; border-radius: 2px; background: #1a0d05; margin: 0 1.5px; }
+  .logo div { display: flex; align-items: center; height: 22px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--soluk); font-size: 14px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 18px; padding: 20px; }
+  .gizli { display: none !important; }
+
+  #birak { border: 2px dashed var(--cizgi); border-radius: 18px; padding: 44px 20px; text-align: center; cursor: pointer;
+           transition: border-color .15s, background .15s; background: var(--kart); }
+  #birak:hover, #birak.ustunde { border-color: var(--vurgu); background: #1c1a1b; }
+  #birak .buyuk { font-size: 19px; font-weight: 600; margin: 12px 0 4px; }
+  #birak .kucuk { color: var(--soluk); font-size: 14px; }
+  #birak svg { width: 46px; height: 46px; stroke: var(--vurgu); }
+
+  .secenek { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { color: var(--soluk); font-size: 13px; padding: 0; margin-bottom: 6px; }
+  .dilim { display: flex; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 4px; gap: 4px; }
+  .dilim label { flex: 1; text-align: center; padding: 9px 6px; border-radius: 9px; cursor: pointer; font-size: 14px; color: var(--soluk);
+                 white-space: nowrap; }
+  .dilim input { position: absolute; opacity: 0; pointer-events: none; }
+  .dilim input:checked + span { color: var(--yazi); }
+  .dilim label:has(input:checked) { background: var(--kart2); color: var(--yazi); box-shadow: inset 0 0 0 1px var(--cizgi); }
+  .dilim label:has(input:focus-visible) { outline: 2px solid var(--vurgu); }
+
+  .cubuk { height: 8px; border-radius: 4px; background: var(--kart2); overflow: hidden; margin: 14px 0 8px; }
+  .cubuk b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--vurgu), var(--vurgu2)); border-radius: 4px;
+             transition: width .6s ease; }
+  .satir { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .ad { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .soluk { color: var(--soluk); font-size: 14px; }
+  .sayi { font-variant-numeric: tabular-nums; }
+
+  .stem { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--cizgi); }
+  .stem:first-of-type { border-top: 0; }
+  .stem .etiket { font-weight: 600; }
+  audio { width: 100%; height: 36px; min-width: 0; }
+  .dugme { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--cizgi); background: var(--kart2);
+           color: var(--yazi); border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none;
+           white-space: nowrap; }
+  .dugme:hover { border-color: var(--soluk); }
+  .dugme.ana { background: linear-gradient(135deg, var(--vurgu), var(--vurgu2)); color: #1a0d05; border: 0; font-weight: 600; padding: 12px 18px; }
+  .alt { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .hata { color: var(--kotu); }
+  .not { color: var(--soluk); font-size: 13px; margin-top: 18px; text-align: center; }
+
+  #giris input { width: 100%; background: var(--zemin); border: 1px solid var(--cizgi); color: var(--yazi); border-radius: 10px;
+                 padding: 12px 14px; font: inherit; margin: 12px 0; }
+  #giris input:focus { outline: 2px solid var(--vurgu); border-color: transparent; }
+
+  footer { margin-top: 28px; text-align: center; }
+  select { background: var(--kart); color: var(--yazi); border: 1px solid var(--cizgi); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; }
+  @media (max-width: 560px) {
+    .sayfa { padding-top: 24px; }
+    .secenek { grid-template-columns: 1fr; }
+    .stem { grid-template-columns: 1fr auto; }
+    .stem audio { grid-column: 1 / -1; order: 3; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <header>
+    <div class="logo"><div><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:10px"></i></div></div>
+    <div><h1 data-i="baslik"></h1><p data-i="alt"></p></div>
+  </header>
+
+  <section id="giris" class="kart gizli">
+    <strong data-i="kodBaslik"></strong>
+    <div class="soluk" data-i="kodAciklama"></div>
+    <form id="girisForm">
+      <input id="kod" type="password" autocomplete="off" data-ip="kod" data-ia="kodBaslik">
+      <button class="dugme ana" type="submit" data-i="gir"></button>
+      <span id="girisHata" class="hata soluk"></span>
+    </form>
+  </section>
+
+  <section id="yukleme" class="gizli">
+    <div id="birak" tabindex="0" role="button" data-ia="birakEtiket">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <div class="buyuk" data-i="surukle"></div>
+      <div class="kucuk" data-i="surukleAlt"></div>
+      <input id="dosya" type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.opus,.aac" hidden>
+    </div>
+    <div class="secenek">
+      <fieldset>
+        <legend data-i="kacParca"></legend>
+        <div class="dilim">
+          <label><input type="radio" name="kip" value="alti" checked><span data-i="yedi"></span></label>
+          <label><input type="radio" name="kip" value="iki"><span data-i="iki"></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend data-i="tur"></legend>
+        <div class="dilim">
+          <label><input type="radio" name="bicim" value="wav" checked><span>WAV</span></label>
+          <label><input type="radio" name="bicim" value="flac"><span>FLAC</span></label>
+          <label><input type="radio" name="bicim" value="mp3"><span>MP3</span></label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="not" data-i="yediNot"></div>
+  </section>
+
+  <section id="surec" class="kart gizli" aria-live="polite">
+    <div class="satir"><span class="ad" id="surecAd"></span><span class="soluk sayi" id="surecSure"></span></div>
+    <div class="cubuk"><b id="surecCubuk"></b></div>
+    <div class="soluk" id="surecAdim"></div>
+  </section>
+
+  <section id="sonuc" class="kart gizli">
+    <div class="satir"><span class="ad" id="sonucAd"></span><span class="soluk sayi" id="sonucBilgi"></span></div>
+    <div id="stemler" style="margin-top:8px"></div>
+    <div class="alt">
+      <a class="dugme ana" id="hepsi" href="#" data-i="hepsi"></a>
+      <button class="dugme" id="yeni" type="button" data-i="yeni"></button>
+    </div>
+    <div class="not" data-i="silinir"></div>
+  </section>
+
+  <section id="hataKutu" class="kart gizli">
+    <strong class="hata" data-i="olmadi"></strong>
+    <div id="hataMetin" class="soluk" style="margin:6px 0 14px"></div>
+    <button class="dugme" id="tekrar" type="button" data-i="tekrar"></button>
+  </section>
+  <footer><label class="soluk" for="dil" data-i="dil"></label> <select id="dil"></select></footer>
+</div>
+
+<script>
+const DILLER = {"tr": {"_ad": "Türkçe", "baslik": "Stem Ayırıcı", "alt": "Şarkıyı bırak; vokal, davul, bas ve diğerleri ayrı ayrı gelsin.", "kodBaslik": "Erişim kodu", "kodAciklama": "Bu sayfa davetle çalışıyor. Sana verilen kodu yaz; bu cihazda bir daha sorulmaz.", "kod": "Kod", "gir": "Gir", "kodYanlis": "Kod yanlış.", "birakEtiket": "Şarkı seç ya da buraya bırak", "surukle": "Şarkıyı buraya sürükle", "surukleAlt": "ya da tıklayıp seç · MP3, WAV, FLAC, M4A · en çok 15 dakika", "kacParca": "Kaç parça", "yedi": "7 parça", "iki": "Vokal + müzik", "tur": "Dosya türü", "yediNot": "7 parça: vokal, müzik, davul, bas, gitar, piyano, diğer. Yaklaşık 2–4 dakika sürer.", "hepsi": "Hepsini indir (zip)", "yeni": "Başka şarkı", "silinir": "Dosyalar 24 saat sonra silinir.", "olmadi": "Olmadı", "tekrar": "Yeniden dene", "dil": "Dil", "yukleniyor": "Yükleniyor", "indir": "İndir", "sarki": "şarkı", "ayrildi": "{n} sn'de ayrıldı", "a_sira": "Makine açılıyor (ilk seferde 1 dakika kadar)", "a_hazirlik": "Dosya hazırlanıyor", "a_vokal": "Vokal ve müzik ayrılıyor", "a_alti": "Davul, bas, gitar, piyano ayrılıyor", "a_paket": "Dosyalar paketleniyor", "a_hazir": "Hazır", "h_okunamadi": "Dosya okunamadı. Ses dosyası olduğundan emin ol.", "h_uzun": "Şarkı 15 dakikadan uzun.", "h_ayirma": "Ayırma başarısız oldu. Yeniden dene; yine olmazsa başka bir dosya türüyle dene.", "h_genel": "Beklenmeyen bir hata oldu. Yeniden dene.", "h_buyuk": "Dosya 150 MB'tan büyük.", "h_yok": "Bu işin süresi dolmuş. Şarkıyı yeniden yükle.", "h_baglanti": "Bağlantı koptu. İnternetini kontrol edip yeniden dene.", "h_yukleme": "Yükleme başarısız.", "s_vocals": "Vokal", "s_instrumental": "Müzik", "s_drums": "Davul", "s_bass": "Bas", "s_guitar": "Gitar", "s_piano": "Piyano", "s_other": "Diğer"}, "en": {"_ad": "English", "baslik": "Stem Splitter", "alt": "Drop a song and get vocals, drums, bass and the rest as separate tracks.", "kodBaslik": "Access code", "kodAciklama": "This page is invite-only. Enter the code you were given; this device will remember it.", "kod": "Code", "gir": "Enter", "kodYanlis": "Wrong code.", "birakEtiket": "Choose a song or drop it here", "surukle": "Drop your song here", "surukleAlt": "or click to choose · MP3, WAV, FLAC, M4A · up to 15 minutes", "kacParca": "How many parts", "yedi": "7 stems", "iki": "Vocals + music", "tur": "File type", "yediNot": "7 stems: vocals, music, drums, bass, guitar, piano, other. Takes about 2–4 minutes.", "hepsi": "Download all (zip)", "yeni": "Another song", "silinir": "Files are deleted after 24 hours.", "olmadi": "That didn't work", "tekrar": "Try again", "dil": "Language", "yukleniyor": "Uploading", "indir": "Download", "sarki": "song", "ayrildi": "split in {n} s", "a_sira": "Starting the machine (up to a minute the first time)", "a_hazirlik": "Preparing the file", "a_vokal": "Separating vocals and music", "a_alti": "Separating drums, bass, guitar, piano", "a_paket": "Packing the files", "a_hazir": "Ready", "h_okunamadi": "The file couldn't be read. Make sure it is an audio file.", "h_uzun": "The song is longer than 15 minutes.", "h_ayirma": "Separation failed. Try again; if it fails again, try another file type.", "h_genel": "Something unexpected went wrong. Try again.", "h_buyuk": "The file is larger than 150 MB.", "h_yok": "This job has expired. Upload the song again.", "h_baglanti": "Connection lost. Check your internet and try again.", "h_yukleme": "Upload failed.", "s_vocals": "Vocals", "s_instrumental": "Music", "s_drums": "Drums", "s_bass": "Bass", "s_guitar": "Guitar", "s_piano": "Piano", "s_other": "Other"}, "de": {"_ad": "Deutsch", "baslik": "Stem-Trenner", "alt": "Song ablegen und Gesang, Drums, Bass und den Rest als einzelne Spuren erhalten.", "kodBaslik": "Zugangscode", "kodAciklama": "Diese Seite ist nur mit Einladung nutzbar. Gib deinen Code ein; dieses Gerät merkt ihn sich.", "kod": "Code", "gir": "Weiter", "kodYanlis": "Falscher Code.", "birakEtiket": "Song auswählen oder hier ablegen", "surukle": "Song hier ablegen", "surukleAlt": "oder klicken und auswählen · MP3, WAV, FLAC, M4A · bis 15 Minuten", "kacParca": "Wie viele Spuren", "yedi": "7 Spuren", "iki": "Gesang + Musik", "tur": "Dateityp", "yediNot": "7 Spuren: Gesang, Musik, Drums, Bass, Gitarre, Klavier, Sonstiges. Dauert etwa 2–4 Minuten.", "hepsi": "Alles laden (zip)", "yeni": "Weiterer Song", "silinir": "Dateien werden nach 24 Stunden gelöscht.", "olmadi": "Das hat nicht geklappt", "tekrar": "Erneut versuchen", "dil": "Sprache", "yukleniyor": "Wird hochgeladen", "indir": "Laden", "sarki": "Song", "ayrildi": "in {n} s getrennt", "a_sira": "Maschine startet (beim ersten Mal bis zu einer Minute)", "a_hazirlik": "Datei wird vorbereitet", "a_vokal": "Gesang und Musik werden getrennt", "a_alti": "Drums, Bass, Gitarre, Klavier werden getrennt", "a_paket": "Dateien werden gepackt", "a_hazir": "Fertig", "h_okunamadi": "Die Datei konnte nicht gelesen werden. Ist es eine Audiodatei?", "h_uzun": "Der Song ist länger als 15 Minuten.", "h_ayirma": "Trennung fehlgeschlagen. Versuch es erneut; sonst mit einem anderen Dateityp.", "h_genel": "Ein unerwarteter Fehler ist aufgetreten. Versuch es erneut.", "h_buyuk": "Die Datei ist größer als 150 MB.", "h_yok": "Dieser Auftrag ist abgelaufen. Lade den Song erneut hoch.", "h_baglanti": "Verbindung unterbrochen. Prüfe dein Internet und versuch es erneut.", "h_yukleme": "Hochladen fehlgeschlagen.", "s_vocals": "Gesang", "s_instrumental": "Musik", "s_drums": "Drums", "s_bass": "Bass", "s_guitar": "Gitarre", "s_piano": "Klavier", "s_other": "Sonstiges"}, "fr": {"_ad": "Français", "baslik": "Séparateur de pistes", "alt": "Dépose un morceau et récupère voix, batterie, basse et le reste en pistes séparées.", "kodBaslik": "Code d'accès", "kodAciklama": "Cette page fonctionne sur invitation. Saisis le code reçu ; cet appareil s'en souviendra.", "kod": "Code", "gir": "Entrer", "kodYanlis": "Code incorrect.", "birakEtiket": "Choisir un morceau ou le déposer ici", "surukle": "Dépose ton morceau ici", "surukleAlt": "ou clique pour choisir · MP3, WAV, FLAC, M4A · 15 minutes maximum", "kacParca": "Nombre de pistes", "yedi": "7 pistes", "iki": "Voix + musique", "tur": "Type de fichier", "yediNot": "7 pistes : voix, musique, batterie, basse, guitare, piano, autres. Compte 2 à 4 minutes.", "hepsi": "Tout télécharger (zip)", "yeni": "Autre morceau", "silinir": "Les fichiers sont supprimés après 24 heures.", "olmadi": "Ça n'a pas marché", "tekrar": "Réessayer", "dil": "Langue", "yukleniyor": "Envoi", "indir": "Télécharger", "sarki": "morceau", "ayrildi": "séparé en {n} s", "a_sira": "Démarrage de la machine (jusqu'à une minute la première fois)", "a_hazirlik": "Préparation du fichier", "a_vokal": "Séparation de la voix et de la musique", "a_alti": "Séparation batterie, basse, guitare, piano", "a_paket": "Préparation des fichiers", "a_hazir": "Prêt", "h_okunamadi": "Fichier illisible. Vérifie qu'il s'agit d'un fichier audio.", "h_uzun": "Le morceau dépasse 15 minutes.", "h_ayirma": "La séparation a échoué. Réessaie ; sinon, essaie un autre type de fichier.", "h_genel": "Une erreur inattendue s'est produite. Réessaie.", "h_buyuk": "Le fichier dépasse 150 Mo.", "h_yok": "Ce travail a expiré. Renvoie le morceau.", "h_baglanti": "Connexion perdue. Vérifie ta connexion et réessaie.", "h_yukleme": "L'envoi a échoué.", "s_vocals": "Voix", "s_instrumental": "Musique", "s_drums": "Batterie", "s_bass": "Basse", "s_guitar": "Guitare", "s_piano": "Piano", "s_other": "Autres"}, "es": {"_ad": "Español", "baslik": "Separador de pistas", "alt": "Suelta una canción y recibe voz, batería, bajo y el resto en pistas separadas.", "kodBaslik": "Código de acceso", "kodAciklama": "Esta página funciona con invitación. Escribe el código que te dieron; este dispositivo lo recordará.", "kod": "Código", "gir": "Entrar", "kodYanlis": "Código incorrecto.", "birakEtiket": "Elegir una canción o soltarla aquí", "surukle": "Suelta tu canción aquí", "surukleAlt": "o haz clic para elegir · MP3, WAV, FLAC, M4A · hasta 15 minutos", "kacParca": "Cuántas pistas", "yedi": "7 pistas", "iki": "Voz + música", "tur": "Tipo de archivo", "yediNot": "7 pistas: voz, música, batería, bajo, guitarra, piano, otros. Tarda unos 2–4 minutos.", "hepsi": "Descargar todo (zip)", "yeni": "Otra canción", "silinir": "Los archivos se borran a las 24 horas.", "olmadi": "No funcionó", "tekrar": "Reintentar", "dil": "Idioma", "yukleniyor": "Subiendo", "indir": "Descargar", "sarki": "canción", "ayrildi": "separada en {n} s", "a_sira": "Arrancando la máquina (hasta un minuto la primera vez)", "a_hazirlik": "Preparando el archivo", "a_vokal": "Separando voz y música", "a_alti": "Separando batería, bajo, guitarra, piano", "a_paket": "Empaquetando los archivos", "a_hazir": "Listo", "h_okunamadi": "No se pudo leer el archivo. Comprueba que sea de audio.", "h_uzun": "La canción dura más de 15 minutos.", "h_ayirma": "La separación falló. Reintenta; si vuelve a fallar, prueba otro tipo de archivo.", "h_genel": "Ocurrió un error inesperado. Reintenta.", "h_buyuk": "El archivo supera los 150 MB.", "h_yok": "Este trabajo caducó. Vuelve a subir la canción.", "h_baglanti": "Se perdió la conexión. Revisa tu internet y reintenta.", "h_yukleme": "La subida falló.", "s_vocals": "Voz", "s_instrumental": "Música", "s_drums": "Batería", "s_bass": "Bajo", "s_guitar": "Guitarra", "s_piano": "Piano", "s_other": "Otros"}};
+
+let DIL = "en";
+function dilSec() {
+  let kayitli = ""; try { kayitli = localStorage.getItem("stemDil") || ""; } catch (e) {}
+  if (DILLER[kayitli]) return kayitli;
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"])) {
+    const k = String(l).toLowerCase().split("-")[0];
+    if (DILLER[k]) return k;
+  }
+  return "en";
+}
+const T = (a, n) => { const m = (DILLER[DIL][a] ?? DILLER.en[a] ?? a); return n === undefined ? m : m.replace("{n}", n); };
+function dilUygula(d) {
+  DIL = d; document.documentElement.lang = d; document.title = T("baslik");
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = T(e.dataset.i));
+  document.querySelectorAll("[data-ip]").forEach(e => e.placeholder = T(e.dataset.ip));
+  document.querySelectorAll("[data-ia]").forEach(e => e.setAttribute("aria-label", T(e.dataset.ia)));
+  if (window.sonSonuc) bitti(...window.sonSonuc);
+}
+const $ = id => document.getElementById(id);
+const bolumler = ["giris", "yukleme", "surec", "sonuc", "hataKutu"];
+const goster = ad => bolumler.forEach(b => $(b).classList.toggle("gizli", b !== ad));
+const sn = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+const sakla = (a, v) => { try { v === null ? localStorage.removeItem(a) : localStorage.setItem(a, v); } catch (e) {} };
+const oku = a => { try { return localStorage.getItem(a) || ""; } catch (e) { return ""; } };
+
+const KULLANICI = "ahuravision", SIFRELI = "zh5d47GURTIKE757DSDIj19LWukCiNXKoPif1AywxI/ne+Lsp9LuCYRGqsgqW+pNIfpisBnpdNVLf0aYhv17/qfqBcDyZZhHZngmsCKECzk4", ISCI = "# Kaggle'da \u00e7al\u0131\u015fan i\u015f\u00e7i. Girdi /kaggle/input alt\u0131ndaki veri k\u00fcmesinden gelir, \u00e7\u0131kt\u0131 /kaggle/working'e yaz\u0131l\u0131r.\nimport glob, os, subprocess, sys, time, zipfile\n\nKIP, BICIM, AD = \"__KIP__\", \"__BICIM__\", __AD__\nT0, W, G = time.time(), \"/kaggle/working\", \"/tmp/is\"\n\n\ndef sh(k, **kw):\n    r = subprocess.run(k, shell=isinstance(k, str), capture_output=True, text=True, **kw)\n    if r.returncode:\n        print(\"KOMUT HATASI\", str(k)[:200], (r.stdout + r.stderr)[-2000:], flush=True)\n    return r\n\n\ndef calis():\n    os.makedirs(G + \"/in\", exist_ok=True); os.makedirs(G + \"/m/leap\", exist_ok=True)\n    girdiler = [p for p in glob.glob(\"/kaggle/input/**/*\", recursive=True) if os.path.isfile(p)]\n    print(\"GIRDI\", girdiler, flush=True)\n    if not girdiler:\n        raise RuntimeError(\"okunamadi\")\n    hf = \"https://huggingface.co/pcunwa/BS-Roformer-Leap/resolve/main/Xe/\"\n    isler = [\n        subprocess.Popen([sys.executable, \"-m\", \"pip\", \"install\", \"-q\", \"audio-separator[gpu]==0.48.0\", \"ml_collections\", \"beartype\",\n                          \"rotary_embedding_torch\", \"einops\", \"omegaconf\", \"loralib\", \"torch_audiomentations\", \"asteroid==0.7.0\", \"torchseg\",\n                          \"spafe\", \"demucs\", \"segmentation_models_pytorch\", \"prodigyopt\", \"auraloss\", \"torchmetrics\", \"pedalboard\"]),\n        subprocess.Popen(f\"git clone -q --depth 1 https://github.com/ZFTurbo/Music-Source-Separation-Training {G}/MSST\", shell=True),\n        subprocess.Popen(f\"wget -q -O {G}/m/leap/m.ckpt {hf}bs_leap_xe_voc.ckpt && wget -q -O {G}/m/leap/m.yaml {hf}leap_xe_config_voc.yaml\", shell=True),\n    ]\n    wav = G + \"/in/girdi.wav\"\n    if sh([\"ffmpeg\", \"-y\", \"-loglevel\", \"error\", \"-i\", girdiler[0], \"-vn\", \"-ar\", \"44100\", \"-ac\", \"2\", wav]).returncode:\n        raise RuntimeError(\"okunamadi\")\n    sure = float(sh([\"ffprobe\", \"-v\", \"error\", \"-show_entries\", \"format=duration\", \"-of\", \"csv=p=0\", wav]).stdout or 0)\n    if sure > 15 * 60:\n        raise RuntimeError(\"uzun\")\n    for p in isler:\n        p.wait()\n    print(\"KURULUM %.0f sn\" % (time.time() - T0), flush=True)\n    cikan = {}\n    r = sh([sys.executable, \"inference.py\", \"--model_type\", \"bs_roformer\", \"--config_path\", G + \"/m/leap/m.yaml\", \"--start_check_point\", G + \"/m/leap/m.ckpt\",\n            \"--input_folder\", G + \"/in\", \"--store_dir\", G + \"/leap\", \"--extract_instrumental\", \"--flac_file\"], cwd=G + \"/MSST\")\n    for p in glob.glob(G + \"/leap/**/*.flac\", recursive=True):\n        ad = os.path.splitext(os.path.basename(p))[0].lower()\n        if ad in (\"vocals\", \"instrumental\"):\n            cikan[ad] = p\n    if \"vocals\" not in cikan:\n        print((r.stdout + r.stderr)[-3000:]); raise RuntimeError(\"ayirma\")\n    print(\"LEAP %.0f sn\" % (time.time() - T0), flush=True)\n    if KIP == \"alti\":\n        r = sh([\"audio-separator\", wav, \"--model_filename\", \"BS-Roformer-SW.ckpt\", \"--output_format\", \"FLAC\", \"--output_dir\", G + \"/sw\", \"--model_file_dir\", G + \"/m/sw\"])\n        for p in glob.glob(G + \"/sw/*.flac\"):\n            for stem in (\"drums\", \"bass\", \"guitar\", \"piano\", \"other\"):\n                if f\"({stem})\" in os.path.basename(p).lower():\n                    cikan[stem] = p\n        if \"drums\" not in cikan:\n            print((r.stdout + r.stderr)[-3000:]); raise RuntimeError(\"ayirma\")\n        print(\"SW %.0f sn\" % (time.time() - T0), flush=True)\n    ek = {\"wav\": [\"-c:a\", \"pcm_s16le\"], \"mp3\": [\"-c:a\", \"libmp3lame\", \"-b:a\", \"320k\"], \"flac\": [\"-c:a\", \"flac\"]}[BICIM]\n    dosyalar = []\n    for stem in (\"vocals\", \"instrumental\", \"drums\", \"bass\", \"guitar\", \"piano\", \"other\"):\n        if stem not in cikan:\n            continue\n        hedef = f\"{W}/{AD} - {stem}.{BICIM}\"\n        sh([\"ffmpeg\", \"-y\", \"-loglevel\", \"error\", \"-i\", cikan[stem], *ek, hedef], check=True)\n        sh([\"ffmpeg\", \"-y\", \"-loglevel\", \"error\", \"-i\", cikan[stem], \"-c:a\", \"libmp3lame\", \"-b:a\", \"128k\", f\"{W}/dinle-{stem}.mp3\"], check=True)\n        dosyalar.append(hedef)\n    with zipfile.ZipFile(f\"{W}/{AD} - stems.zip\", \"w\", zipfile.ZIP_STORED) as z:\n        for d in dosyalar:\n            z.write(d, os.path.basename(d))\n    open(f\"{W}/bilgi-{round(sure)}-{round(time.time() - T0)}.txt\", \"w\").write(\"tamam\")\n    print(\"HEPSI_BITTI %.0f sn\" % (time.time() - T0), flush=True)\n\n\ntry:\n    calis()\nexcept Exception as e:\n    kod = str(e) if str(e) in (\"okunamadi\", \"uzun\", \"ayirma\") else \"genel\"\n    print(\"HATA\", repr(e)[:800], flush=True)\n    subprocess.run(f\"rm -f {W}/*.wav {W}/*.mp3 {W}/*.flac {W}/*.zip\", shell=True)\n    open(f\"{W}/hata-{kod}.txt\", \"w\").write(kod)\n";
+const API = "https://www.kaggle.com/api/v1/";
+let ANAHTAR = "";
+
+async function coz(kod) {
+  const ham = Uint8Array.from(atob(SIFRELI), c => c.charCodeAt(0));
+  const taban = await crypto.subtle.importKey("raw", new TextEncoder().encode(kod), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: ham.slice(0, 16), iterations: 200000, hash: "SHA-256" }, taban,
+    { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ham.slice(16, 28) }, k, ham.slice(28)));
+}
+async function kaggle(yol, govde) {
+  const r = await fetch(API + yol, { method: govde ? "POST" : "GET", headers: { Authorization: "Bearer " + ANAHTAR, ...(govde ? { "Content-Type": "application/json" } : {}) },
+    body: govde ? JSON.stringify(govde) : undefined });
+  const m = await r.text(); let j = {}; try { j = JSON.parse(m); } catch (e) {}
+  if (!r.ok || j.error || (j.code && j.code >= 400)) throw new Error("kaggle " + yol.split("?")[0] + " " + r.status + " " + (j.error || j.message || m.slice(0, 200)));
+  return j;
+}
+
+async function basla() {
+  const kod = oku("stemKod");
+  if (kod) { try { ANAHTAR = await coz(kod); } catch (e) { ANAHTAR = ""; } }
+  if (!ANAHTAR) { goster("giris"); $("kod").focus(); return; }
+  let is = null; try { is = JSON.parse(oku("stemIs") || "null"); } catch (e) {}
+  if (is && Date.now() - is.t0 < 24 * 3600 * 1000) return izle(is);
+  goster("yukleme"); temizle();
+}
+$("girisForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const k = $("kod").value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  $("girisHata").textContent = "";
+  try { ANAHTAR = await coz(k); sakla("stemKod", k); goster("yukleme"); temizle(); }
+  catch (err) { $("girisHata").textContent = " " + T("kodYanlis"); }
+});
+
+const birak = $("birak");
+birak.addEventListener("click", () => $("dosya").click());
+birak.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("dosya").click(); } });
+["dragenter", "dragover"].forEach(o => birak.addEventListener(o, e => { e.preventDefault(); birak.classList.add("ustunde"); }));
+["dragleave", "drop"].forEach(o => birak.addEventListener(o, e => { e.preventDefault(); birak.classList.remove("ustunde"); }));
+birak.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) yukle(f); });
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+$("dosya").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) yukle(f); });
+
+function hata(kodu, ayrinti) {
+  if (ayrinti) console.error(ayrinti);
+  sakla("stemIs", null);
+  $("hataMetin").textContent = DILLER[DIL]["h_" + kodu] ? T("h_" + kodu) : T("h_genel");
+  goster("hataKutu");
+}
+$("tekrar").addEventListener("click", () => goster("yukleme"));
+$("yeni").addEventListener("click", () => { window.sonSonuc = null; sakla("stemIs", null); goster("yukleme"); });
+
+function adTemizle(ad) {
+  const h = { "ı": "i", "İ": "I", "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G", "ü": "u", "Ü": "U", "ö": "o", "Ö": "O", "ç": "c", "Ç": "C", "ä": "a", "Ä": "A", "ß": "ss" };
+  const t = ad.replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/[ıİşŞğĞüÜöÖçÇäÄß]/g, c => h[c]).normalize("NFKD").replace(/[^A-Za-z0-9 _-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return t || "song";
+}
+function adimYaz(a, yuzde) { $("surecAdim").textContent = T(a); $("surecCubuk").style.width = yuzde + "%"; }
+
+async function yukle(dosya) {
+  if (dosya.size > 150 * 1024 * 1024) return hata("buyuk");
+  const kip = document.querySelector("input[name=kip]:checked").value, bicim = document.querySelector("input[name=bicim]:checked").value;
+  const kimlik = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("");
+  const is = { kimlik, ad: adTemizle(dosya.name), gosterAd: dosya.name.replace(/\.[A-Za-z0-9]{2,5}$/, ""), kip, bicim, t0: Date.now(), asama: "yukleme" };
+  $("surecAd").textContent = is.gosterAd; $("surecSure").textContent = ""; adimYaz("yukleniyor", 0); goster("surec");
+  const say = setInterval(() => $("surecSure").textContent = sn((Date.now() - is.t0) / 1000), 1000);
+  try {
+    const uz = (dosya.name.match(/\.([A-Za-z0-9]{2,5})$/) || [0, "bin"])[1].toLowerCase();
+    const b = await kaggle("blobs/upload", { type: "DATASET", name: "girdi." + uz, contentLength: dosya.size, lastModifiedEpochSeconds: Math.floor(Date.now() / 1000) });
+    await new Promise((tamam, olmadi) => {
+      const x = new XMLHttpRequest(); x.open("PUT", b.createUrl);
+      x.upload.onprogress = e => { if (e.lengthComputable) { $("surecCubuk").style.width = (e.loaded / e.total * 12) + "%";
+        $("surecAdim").textContent = T("yukleniyor") + " · %" + Math.round(e.loaded / e.total * 100); } };
+      x.onload = () => (x.status >= 200 && x.status < 300) ? tamam() : olmadi(new Error("yukleme " + x.status + " " + x.responseText.slice(0, 200)));
+      x.onerror = () => olmadi(new Error("baglanti")); x.send(dosya);
+    });
+    adimYaz("a_hazirlik", 14);
+    await kaggle("datasets/create/new", { ownerSlug: KULLANICI, slug: "stem-g-" + kimlik, title: "stem-g-" + kimlik, licenseName: "unknown", isPrivate: true, files: [{ token: b.token }] });
+    for (let i = 0; i < 90; i++) {
+      await bekle(3000);
+      const d = await kaggle("datasets/status/" + KULLANICI + "/stem-g-" + kimlik).catch(() => ({}));
+      if (/ready/i.test(d.status || "")) break;
+      if (/error/i.test(d.status || "")) throw new Error("veri kümesi hazırlanamadı");
+      if (i === 89) throw new Error("veri kümesi zaman aşımı");
+    }
+    const betik = ISCI.replace("__KIP__", kip).replace("__BICIM__", bicim).replace("__AD__", JSON.stringify(is.ad));
+    await kaggle("kernels/push", { slug: KULLANICI + "/stem-" + kimlik, newTitle: "stem-" + kimlik, text: betik, language: "python", kernelType: "script",
+      isPrivate: true, enableGpu: true, enableInternet: true, machineShape: "NvidiaTeslaT4", datasetDataSources: [KULLANICI + "/stem-g-" + kimlik] });
+    is.asama = "calisiyor"; sakla("stemIs", JSON.stringify(is));
+  } catch (e) {
+    clearInterval(say);
+    return hata(/baglanti|Failed to fetch|NetworkError/i.test(String(e)) ? "baglanti" : (/yukleme/.test(String(e)) ? "yukleme" : "genel"), e);
+  }
+  clearInterval(say);
+  izle(is);
+}
+
+async function izle(is) {
+  goster("surec"); $("surecAd").textContent = is.gosterAd || is.ad;
+  let hataSayisi = 0, calismaBasi = 0;
+  for (;;) {
+    const gecen = (Date.now() - is.t0) / 1000;
+    $("surecSure").textContent = sn(gecen);
+    try {
+      const d = await kaggle("kernels/status?userName=" + KULLANICI + "&kernelSlug=stem-" + is.kimlik);
+      hataSayisi = 0;
+      const s = String(d.status || "").toLowerCase();
+      if (s.includes("complete")) return sonuc(is);
+      if (s.includes("error") || s.includes("cancel")) return hata("genel", d.failureMessage || s);
+      if (s.includes("running")) {
+        if (!calismaBasi) calismaBasi = Date.now();
+        const c = (Date.now() - calismaBasi) / 1000, tahmin = is.kip === "alti" ? 330 : 200;
+        adimYaz(c < 70 ? "a_hazirlik" : (c < 170 || is.kip !== "alti") ? "a_vokal" : c < tahmin - 30 ? "a_alti" : "a_paket", Math.min(95, 22 + c / tahmin * 70));
+      } else adimYaz("a_sira", 18);
+    } catch (e) { if (++hataSayisi > 20) return hata("baglanti", e); }
+    if (gecen > 45 * 60) return hata("genel", "zaman aşımı");
+    await bekle(4000);
+  }
+}
+
+async function sonuc(is) {
+  try {
+    let dosyalar = [], jeton = "";
+    do {
+      const o = await kaggle("kernels/output?userName=" + KULLANICI + "&kernelSlug=stem-" + is.kimlik + (jeton ? "&pageToken=" + encodeURIComponent(jeton) : ""));
+      dosyalar = dosyalar.concat(o.files || []); jeton = o.nextPageToken || "";
+    } while (jeton);
+    const ad = f => (f.fileName || f.file_name || "").split("/").pop();
+    const hataDosya = dosyalar.find(f => /^hata-/.test(ad(f)));
+    if (hataDosya) return hata(ad(hataDosya).replace(/^hata-|\.txt$/g, ""));
+    const bilgi = (dosyalar.map(ad).find(a => /^bilgi-/.test(a)) || "").match(/bilgi-(\d+)-(\d+)/) || [];
+    const stemler = ["vocals", "instrumental", "drums", "bass", "guitar", "piano", "other"].map(s => {
+      const asil = dosyalar.find(f => ad(f).endsWith(" - " + s + "." + is.bicim)), dinle = dosyalar.find(f => ad(f) === "dinle-" + s + ".mp3");
+      return asil && { ad: s, url: asil.url, dinle: dinle && dinle.url };
+    }).filter(Boolean);
+    if (!stemler.length) return hata("genel", "çıktı yok");
+    const zip = dosyalar.find(f => ad(f).endsWith(" - stems.zip"));
+    kaggle("dataset/" + KULLANICI + "/stem-g-" + is.kimlik + "/delete", {}).catch(() => {});
+    bitti(is.kimlik, { ad: is.gosterAd || is.ad, sure_sn: +bilgi[1] || 0, isleme_sn: Math.round((Date.now() - is.t0) / 1000), stemler, zip: zip && zip.url, kayitli: is });
+  } catch (e) { hata("baglanti", e); }
+}
+
+function bitti(kimlik, d) {
+  window.sonSonuc = [kimlik, d];
+  $("sonucAd").textContent = d.ad;
+  $("sonucBilgi").textContent = (d.sure_sn ? sn(d.sure_sn) + " " + T("sarki") : "");
+  const kutu = $("stemler"); kutu.textContent = "";
+  for (const s of d.stemler) {
+    const satir = document.createElement("div"); satir.className = "stem";
+    const et = document.createElement("div"); et.className = "etiket"; et.textContent = T("s_" + s.ad);
+    const ses = document.createElement("audio"); ses.controls = true; ses.preload = "none"; ses.src = s.dinle || s.url;
+    ses.addEventListener("play", () => document.querySelectorAll("audio").forEach(a => { if (a !== ses) a.pause(); }));
+    const in_ = document.createElement("a"); in_.className = "dugme"; in_.href = s.url; in_.target = "_blank"; in_.rel = "noopener"; in_.textContent = T("indir");
+    satir.append(et, ses, in_); kutu.append(satir);
+  }
+  $("hepsi").classList.toggle("gizli", !d.zip); if (d.zip) { $("hepsi").href = d.zip; $("hepsi").target = "_blank"; }
+  goster("sonuc");
+}
+
+// 24 saatten eski işleri ve artık veri kümelerini sil (sessizce, en iyi çabayla)
+async function temizle() {
+  try {
+    const l = await kaggle("kernels/list?user=" + KULLANICI + "&search=stem-&pageSize=100");
+    for (const k of (l.kernels || [])) {
+      const ref = k.ref || "", zaman = Date.parse(k.lastRunTime || k.last_run_time || 0);
+      if (/\/stem-[0-9a-f]{12}$/.test(ref) && zaman && Date.now() - zaman > 24 * 3600 * 1000) {
+        await fetch(API + "kernels/delete/" + ref, { headers: { Authorization: "Bearer " + ANAHTAR } }).catch(() => {});
+        await kaggle("dataset/" + KULLANICI + "/stem-g-" + ref.split("stem-")[1] + "/delete", {}).catch(() => {});
+      }
+    }
+  } catch (e) {}
+}
+
+const secici = $("dil");
+for (const k of Object.keys(DILLER)) { const o = document.createElement("option"); o.value = k; o.textContent = DILLER[k]._ad; secici.append(o); }
+secici.addEventListener("change", () => { try { localStorage.setItem("stemDil", secici.value); } catch (e) {} dilUygula(secici.value); });
+secici.value = dilSec(); dilUygula(secici.value);
+basla();
+</script>
+</body>
+</html>
